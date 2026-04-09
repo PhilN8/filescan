@@ -56,19 +56,26 @@ This project follows the same flow as the ByteLearn "Build a File Scanner" lesso
    - Aggregate totals and extension stats using maps.
    - Group by hash to detect duplicates.
 6. Wire up CLI entrypoint
-   - Validate input directory argument.
+   - Use the provided directory argument when present.
+   - Default to the current directory when no argument is passed.
    - Scan, process, analyze, and print final report.
 
 ## Run
 
 ```bash
-go run main.go <directory>
+go run main.go [directory]
 ```
 
 Example:
 
 ```bash
 go run main.go ./
+```
+
+Run without an argument (scans current directory):
+
+```bash
+go run main.go
 ```
 
 ## Build Binary
@@ -80,13 +87,13 @@ go build -o filescan main.go
 Then run:
 
 ```bash
-./filescan <directory>
+./filescan [directory]
 ```
 
 On Windows PowerShell:
 
 ```powershell
-.\filescan.exe <directory>
+.\filescan.exe [directory]
 ```
 
 ## Reference

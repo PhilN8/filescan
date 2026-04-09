@@ -1,5 +1,4 @@
 // Step 1: Define the Data
-// FileInfo holds everything we need about a single file. ExtStats tracks totals per extension.
 package main
 
 import (
@@ -25,7 +24,6 @@ type ExtStats struct {
 }
 
 // Step 2: Walk the Directory
-// filepath.Walk recursively visits every file. We skip errors silently because a scanner shouldn't crash on one unreadable file.
 func collectFiles(root string) ([]string, error) {
 	var paths []string
 	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
@@ -41,9 +39,6 @@ func collectFiles(root string) ([]string, error) {
 }
 
 // Step 3: Hash a File
-// MD5 is fast and fine for duplicate detection.
-// io.Copy streams the file through the hasher without loading it all into memory.
-// This is io.Reader and io.Writer in action.
 func hashFile(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -173,13 +168,15 @@ func analyze(files []FileInfo) {
 
 // Step 6: Wire Tt Up
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "Usage: filescan <directory>")
-		os.Exit(1)
-	}
+	var root string
 
-	root := os.Args[1]
-	fmt.Printf("Scanning: %s\n", root)
+	if len(os.Args) < 2 {
+		fmt.Println("Scanning: Current Directory")
+		root = "."
+	} else {
+		fmt.Printf("Scanning: %s\n", root)
+		root = os.Args[1]
+	}
 
 	paths, err := collectFiles(root)
 	if err != nil {
