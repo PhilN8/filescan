@@ -3,7 +3,7 @@
 ## Example
 
 ```bash
-go run main.go ./sample-dir
+go run main.go -only=.go,.md ./sample-dir
 ```
 
 Example output:
@@ -23,6 +23,12 @@ Duplicates:
   photo.jpg (2 copies, 1.1 MB each)
 ```
 
+You can also omit the directory to scan the current folder:
+
+```bash
+go run main.go -exclude=.log,.tmp
+```
+
 ## Overview
 
 This mini-project is a command-line file scanner written in Go. It recursively scans a directory and reports:
@@ -30,6 +36,13 @@ This mini-project is a command-line file scanner written in Go. It recursively s
 - Total file count and total size
 - Size and count grouped by file extension
 - Duplicate files (same content hash)
+- Optional filtering by extension with `-only` and `-exclude`
+
+## Flags
+
+- `-only=.go,.md` keeps only the listed extensions
+- `-exclude=.tmp,.log` skips the listed extensions
+- If you omit the directory argument, the current directory is scanned
 
 ## Project Structure
 
@@ -58,6 +71,7 @@ This project follows the same flow as the ByteLearn "Build a File Scanner" lesso
 6. Wire up CLI entrypoint
    - Use the provided directory argument when present.
    - Default to the current directory when no argument is passed.
+   - Support `-only` and `-exclude` flags for extension filtering.
    - Scan, process, analyze, and print final report.
 
 ## Run
@@ -66,16 +80,24 @@ This project follows the same flow as the ByteLearn "Build a File Scanner" lesso
 go run main.go [directory]
 ```
 
-Example:
+Example with a directory:
 
 ```bash
 go run main.go ./
 ```
 
-Run without an argument (scans current directory):
+Example using extension filters:
 
 ```bash
-go run main.go
+go run main.go -only=.go,.md ./sample-dir
+```
+
+Filter examples:
+
+```bash
+go run main.go -only=.go,.md ./
+go run main.go -exclude=.log,.tmp ./
+go run main.go -only=.go,.md -exclude=.md ./
 ```
 
 ## Build Binary
@@ -93,7 +115,7 @@ Then run:
 On Windows PowerShell:
 
 ```powershell
-.\filescan.exe [directory]
+.\filescan.exe -only=.go,.md .
 ```
 
 ## Reference

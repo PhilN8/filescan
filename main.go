@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -24,14 +25,60 @@ type ExtStats struct {
 	Size  int64
 }
 
+func normalizeExt(ext string) string {
+	ext = strings.TrimSpace(strings.ToLower(ext))
+	if ext == "" {
+		return ""
+	}
+	if !strings.HasPrefix(ext, ".") {
+		ext = "." + ext
+	}
+	return ext
+}
+
+func parseExtSet(raw string) map[string]struct{} {
+	set := make(map[string]struct{})
+	if strings.TrimSpace(raw) == "" {
+		return set
+	}
+
+	for _, part := range strings.Split(raw, ",") {
+		ext := normalizeExt(part)
+		if ext == "" {
+			continue
+		}
+		set[ext] = struct{}{}
+	}
+	return set
+}
+
+func shouldIncludeExt(ext string, onlySet, excludeSet map[string]struct{}) bool {
+	ext = normalizeExt(ext)
+
+	if len(onlySet) > 0 {
+		if _, ok := onlySet[ext]; !ok {
+			return false
+		}
+	}
+
+	if _, denied := excludeSet[ext]; denied {
+		return false
+	}
+
+	return true
+}
+
 // Step 2: Walk the Directory
-func collectFiles(root string) ([]string, error) {
+func collectFiles(root string, onlySet, excludeSet map[string]struct{}) ([]string, error) {
 	var paths []string
 	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return nil // skip files we can't read
 		}
 		if !info.IsDir() {
+			if !shouldIncludeExt(filepath.Ext(path), onlySet, excludeSet) {
+				return nil
+			}
 			paths = append(paths, path)
 		}
 		return nil
@@ -108,7 +155,7 @@ func formatSize(bytes int64) string {
 	}
 }
 
-func analyze(files []FileInfo, only *string) {
+func analyze(files []FileInfo) {
 	var totalSize int64
 	extMap := make(map[string]*ExtStats)
 	hashMap := make(map[string][]FileInfo)
@@ -140,20 +187,13 @@ func analyze(files []FileInfo, only *string) {
 		if name == "" {
 			name = "(none)"
 		}
-
-		if name == *only {
-			exts = append(exts, extEntry{name, stats})
-		}
+		exts = append(exts, extEntry{name, stats})
 	}
 	sort.Slice(exts, func(i, j int) bool {
 		return exts[i].Stats.Count > exts[j].Stats.Count
 	})
 
-	if *only == "" {
-		fmt.Println("By extension:")
-	} else {
-		fmt.Printf("Showing %s extension\n", *only)
-	}
+	fmt.Println("By extension:")
 
 	for _, e := range exts {
 		fmt.Printf("  %-8s %4d files   %s\n", e.Ext, e.Stats.Count, formatSize(e.Stats.Size))
@@ -177,17 +217,34 @@ func analyze(files []FileInfo, only *string) {
 
 // Step 6: Wire Tt Up
 func main() {
-	onlyPtr := flag.String("only", "", "Extension to show")
-	dirPtr := flag.String("dir", ".", "Directory to scan, defaults to current")
+	onlyRaw := flag.String("only", "", "Comma-separated extensions to include (for example: .go,.md)")
+	excludeRaw := flag.String("exclude", "", "Comma-separated extensions to exclude (for example: .tmp,.log)")
+	flag.Usage = func() {
+		fmt.Fprintln(os.Stderr, "Usage: filescan [flags] [directory]")
+		fmt.Fprintln(os.Stderr, "")
+		fmt.Fprintln(os.Stderr, "If [directory] is omitted, the current directory is scanned.")
+		fmt.Fprintln(os.Stderr, "")
+		flag.PrintDefaults()
+	}
 	flag.Parse()
 
-	if *dirPtr == "." {
-		fmt.Println("Scanning: Current Directory")
-	} else {
-		fmt.Printf("Scanning: %s\n", *dirPtr)
+	args := flag.Args()
+	if len(args) > 1 {
+		flag.Usage()
+		os.Exit(1)
 	}
 
-	paths, err := collectFiles(*dirPtr)
+	root := "."
+	if len(args) == 1 {
+		root = args[0]
+	}
+
+	onlySet := parseExtSet(*onlyRaw)
+	excludeSet := parseExtSet(*excludeRaw)
+
+	fmt.Printf("Scanning: %s\n", root)
+
+	paths, err := collectFiles(root, onlySet, excludeSet)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
@@ -199,5 +256,5 @@ func main() {
 	}
 
 	files := processFiles(paths)
-	analyze(files, onlyPtr)
+	analyze(files)
 }
