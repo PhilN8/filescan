@@ -3,6 +3,7 @@ package main
 
 import (
 	"crypto/md5"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -107,7 +108,7 @@ func formatSize(bytes int64) string {
 	}
 }
 
-func analyze(files []FileInfo) {
+func analyze(files []FileInfo, only *string) {
 	var totalSize int64
 	extMap := make(map[string]*ExtStats)
 	hashMap := make(map[string][]FileInfo)
@@ -139,13 +140,21 @@ func analyze(files []FileInfo) {
 		if name == "" {
 			name = "(none)"
 		}
-		exts = append(exts, extEntry{name, stats})
+
+		if name == *only {
+			exts = append(exts, extEntry{name, stats})
+		}
 	}
 	sort.Slice(exts, func(i, j int) bool {
 		return exts[i].Stats.Count > exts[j].Stats.Count
 	})
 
-	fmt.Println("By extension:")
+	if *only == "" {
+		fmt.Println("By extension:")
+	} else {
+		fmt.Printf("Showing %s extension\n", *only)
+	}
+
 	for _, e := range exts {
 		fmt.Printf("  %-8s %4d files   %s\n", e.Ext, e.Stats.Count, formatSize(e.Stats.Size))
 	}
@@ -168,17 +177,17 @@ func analyze(files []FileInfo) {
 
 // Step 6: Wire Tt Up
 func main() {
-	var root string
+	onlyPtr := flag.String("only", "", "Extension to show")
+	dirPtr := flag.String("dir", ".", "Directory to scan, defaults to current")
+	flag.Parse()
 
-	if len(os.Args) < 2 {
+	if *dirPtr == "." {
 		fmt.Println("Scanning: Current Directory")
-		root = "."
 	} else {
-		fmt.Printf("Scanning: %s\n", root)
-		root = os.Args[1]
+		fmt.Printf("Scanning: %s\n", *dirPtr)
 	}
 
-	paths, err := collectFiles(root)
+	paths, err := collectFiles(*dirPtr)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
@@ -190,5 +199,5 @@ func main() {
 	}
 
 	files := processFiles(paths)
-	analyze(files)
+	analyze(files, onlyPtr)
 }
