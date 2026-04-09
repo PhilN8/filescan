@@ -1,0 +1,33 @@
+# Go build outputs
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+filescan
+filescan.exe
+
+# Test / coverage artifacts
+*.test
+coverage.out
+cover.out
+
+# Go workspace files
+*.work
+*.work.sum
+
+# IDE / editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
